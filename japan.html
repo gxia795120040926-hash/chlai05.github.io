@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>東京 & 近郊私藏之旅 | Tokyo Smart Travel</title>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <style>
+        :root { --primary: #e63946; --dark: #1d3557; --food: #f4a261; --shop: #2a9d8f; --spot: #457b9d; --hotel: #9b59b6; --bg: #f8f9fa; --transport: #6c757d; --line: #06C755; }
+        body { font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif; margin: 0; background-color: var(--bg); color: #333; }
+        
+        nav { display: none; background: white; padding: 15px 5%; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000; }
+        nav .logo { font-size: 1.5rem; font-weight: bold; color: var(--primary); letter-spacing: 2px; }
+
+        #hero-page { 
+            height: 100vh; 
+            background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1920&q=80'); 
+            background-size: cover; 
+            background-position: center; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; text-align: center; 
+        }
+        
+        .start-btn { margin-top: 30px; padding: 18px 50px; font-size: 1.3rem; color: white; border: 2px solid white; background: rgba(255,255,255,0.1); cursor: pointer; transition: 0.3s; border-radius: 50px; backdrop-filter: blur(5px); }
+        .start-btn:hover { background: white; color: var(--dark); }
+
+        #main-app { display: none; min-height: 100vh; opacity: 0; transition: opacity 0.8s; }
+        .app-layout { display: flex; width: 100%; }
+        .main-content { flex: 3; padding: 30px 5%; }
+        .cart-sidebar { flex: 1; background: white; border-left: 1px solid #ddd; padding: 25px; position: sticky; top: 70px; height: calc(100vh - 70px); box-sizing: border-box; display: flex; flex-direction: column; }
+
+        .filter-container { margin-bottom: 30px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .filter-btn { padding: 8px 20px; border: 1px solid #ddd; background: white; border-radius: 20px; cursor: pointer; transition: 0.3s; font-weight: 500; }
+        .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; }
+        .card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.05); cursor: pointer; transition: 0.3s; position: relative; }
+        .card:hover { transform: translateY(-8px); box-shadow: 0 12px 20px rgba(0,0,0,0.1); }
+        .card img { width: 100%; height: 200px; object-fit: cover; }
+        
+        .area-tag { color: var(--primary); font-weight: bold; font-size: 0.8rem; margin-bottom: 5px; display: block; }
+        .category-badge { position: absolute; top: 10px; left: 10px; color: white; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; z-index: 10; }
+        .price-tag { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); color: white; padding: 4px 10px; border-radius: 4px; font-size: 0.8rem; backdrop-filter: blur(4px); }
+        
+        .badge-food { background: var(--food); }
+        .badge-shop { background: var(--shop); }
+        .badge-spot { background: var(--spot); }
+        .badge-hotel { background: var(--hotel); }
+
+        .info-box { background: #f1f8ff; padding: 15px; border-radius: 10px; margin: 15px 0; border: 1px solid #d0e3ff; }
+        .transport-box { background: #f8f9fa; padding: 10px; border-radius: 8px; border-left: 4px solid var(--transport); margin-top: 10px; font-size: 0.85rem; }
+        .check-item { display: flex; align-items: center; margin-bottom: 10px; cursor: pointer; font-size: 0.95rem; }
+        .check-item input { margin-right: 12px; width: 20px; height: 20px; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 15px; width: 90%; max-width: 450px; max-height: 85vh; overflow-y: auto; }
+        
+        .btn-full { display: block; width: 100%; padding: 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 10px; font-size: 1rem; text-decoration: none; text-align: center; }
+        .btn-checkout { background: var(--primary); color: white; }
+        .btn-line { background: var(--line); color: white; }
+        .btn-map { background: #4285F4; color: white; margin-bottom: 5px; }
+
+        .price-highlight { color: var(--primary); font-weight: bold; font-size: 1.1rem; }
+
+        @media (max-width: 768px) {
+            .app-layout { flex-direction: column; }
+            .cart-sidebar { position: relative; top: 0; height: auto; border-left: none; border-top: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav id="navbar"><div class="logo">TOKYO SMART EXPLORER</div></nav>
+
+    <div id="hero-page">
+        <h1 style="font-size: 3.5rem; margin-bottom: 10px;">東京與近郊。發現之旅</h1>
+        <p style="font-size: 1.2rem; opacity: 0.9;">探索市區私藏景點與近郊夢幻名勝</p>
+        <button class="start-btn" onclick="showApp()">開始規劃行程</button>
+    </div>
+
+    <div id="main-app">
+        <div class="app-layout">
+            <div class="main-content">
+                <div class="filter-container">
+                    <button class="filter-btn active" onclick="filterTours('全部', this)">全部</button>
+                    <button class="filter-btn" onclick="filterTours('美食', this)">🍱 必吃美食</button>
+                    <button class="filter-btn" onclick="filterTours('購物', this)">🛍️ 購物清單</button>
+                    <button class="filter-btn" onclick="filterTours('景點', this)">⛩️ 名勝景點</button>
+                    <button class="filter-btn" onclick="filterTours('飯店', this)">🏨 精選住宿</button>
+                </div>
+                <div class="container" id="tour-container"></div>
+            </div>
+            <div class="cart-sidebar">
+                <h3 style="margin-top:0;">📋 規劃清單</h3>
+                <div id="cart-items-list" style="overflow-y: auto; flex-grow: 1;"></div>
+                <div style="border-top: 2px solid #eee; padding-top: 20px; margin-top: 15px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <span>預估總費用</span>
+                        <span id="total-price" style="color:var(--primary); font-size: 1.6rem; font-weight: bold;">NT$ 0</span>
+                    </div>
+                    <button class="btn-full btn-line" onclick="sendToLine()">🟢 傳送行程至 LINE</button>
+                    <button class="btn-full btn-checkout" onclick="checkout()">生成並複製行程清單</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tourModal" class="modal"><div class="modal-content" id="modal-body"></div></div>
+
+    <script>
+        const tours = [
+            // --- ⛩️ 景點 ---
+            { id: 1, area: "淺草", title: "淺草寺雷門", price: 0, category: "景點", img: "https://images.unsplash.com/photo-1583444429339-1f74b2601130?w=500", transport: "銀座線『淺草站』", recommends: ["雷門大提燈拍照", "仲見世通吃點心"] },
+            { id: 2, area: "澀谷", title: "SHIBUYA SKY", price: 600, category: "景點", img: "https://images.unsplash.com/photo-1620300403759-3996f9a0c76b?w=500", transport: "JR『澀谷站』直結", recommends: ["360度露天展望台", "夕陽魔幻時刻"] },
+            { id: 3, area: "鎌倉", title: "高德院大佛", price: 100, category: "景點", img: "https://images.unsplash.com/photo-1590235242541-00624000d075?w=500", transport: "江之電『長谷站』", recommends: ["參拜巨大大佛", "長谷寺海景"] },
+            { id: 4, area: "河口湖", title: "新倉山淺間公園", price: 0, category: "景點", img: "https://images.unsplash.com/photo-1570116642818-662f1bb2442b?w=500", transport: "富士急行線『下吉田站』", recommends: ["富士山+五重塔美景", "398階階梯挑戰"] },
+            { id: 5, area: "江之島", title: "江之島神社", price: 0, category: "景點", img: "https://images.unsplash.com/photo-1621349580665-684a0be76657?w=500", transport: "小田急『片瀨江之島站』", recommends: ["山頂展望塔", "龍戀之鐘"] },
+            { id: 6, area: "輕井澤", title: "石之教堂", price: 0, category: "景點", img: "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?w=500", transport: "輕井澤站接駁車", recommends: ["建築大師設計", "高原教會巡禮"] },
+            { id: 7, area: "箱根", title: "蘆之湖海盜船", price: 450, category: "景點", img: "https://images.unsplash.com/photo-1509023467864-1ecbb3f6354b?w=500", transport: "箱根登山巴士元箱根港", recommends: ["遠眺水上鳥居", "大涌谷黑蛋"] },
+            { id: 8, area: "世田谷", title: "豪德寺(招財貓)", price: 0, category: "景點", img: "https://images.unsplash.com/photo-1590059393051-50e32f99581a?w=500", transport: "小田急線『豪德寺站』", recommends: ["千隻招財貓合照", "購買開運招財貓"] },
+            { id: 9, area: "新宿", title: "東京都廳展望室", price: 0, category: "景點", img: "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?w=500", transport: "大江戶線『都廳前站』", recommends: ["免費高空景觀", "購買官方紀念品"] },
+            { id: 50, area: "台場", title: "teamLab Borderless", price: 850, category: "景點", img: "https://images.unsplash.com/photo-1551009175-8a68da93d5f9?w=500", transport: "麻布台之丘 (神谷町站)", recommends: ["沈浸式數位藝術", "無限延伸的光影空間"] },
+            { id: 51, area: "澀谷", title: "MIYASHITA PARK", price: 0, category: "景點", img: "https://images.unsplash.com/photo-1616611893872-50d4193390f7?w=500", transport: "澀谷站步行3分鐘", recommends: ["頂樓公園滑板場拍照", "藍瓶咖啡露天位", "澀谷橫丁復古街道"] },
+            { id: 52, area: "代代木", title: "FUGLEN TOKYO", price: 150, category: "景點", img: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=500", transport: "代代木公園站", recommends: ["北歐風格門口街拍", "外帶咖啡漫步公園", "復古家具展示"] },
+            { id: 53, area: "港區", title: "東京鐵塔", price: 300, category: "景點", img: "https://images.unsplash.com/photo-1513407030348-c983a97b98d8?w=500", transport: "大江戶線『赤羽橋站』", recommends: ["展望台俯瞰夜景", "芝公園拍鐵塔合照"] },
+            { id: 54, area: "練馬", title: "哈利波特影城", price: 1500, category: "景點", img: "https://images.unsplash.com/photo-1624300627238-d9229974ad63?w=500", transport: "西武豐島線『豐島園站』", recommends: ["進入魔法世界場景", "體驗飛天掃帚與奶油啤酒"] },
+
+            // --- 🏨 飯店 ---
+            { id: 201, area: "新宿", title: "格拉斯麗新宿酒店 (哥吉拉飯店)", price: 4500, category: "飯店", img: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=500", transport: "JR『新宿站』東口步行5分鐘", recommends: ["與巨大哥吉拉頭合照", "歌舞伎町中心地帶", "現代化景觀客房"] },
+            { id: 202, area: "淺草", title: "淺草豪景飯店 (Asakusa View)", price: 5200, category: "飯店", img: "https://images.unsplash.com/photo-1582719478250-c89cae4df85b?w=500", transport: "筑波快線『淺草站』直結", recommends: ["房內直擊晴空塔美景", "豐富日式早餐", "淺草寺步行範圍"] },
+            { id: 203, area: "銀座", title: "銀座 繆思酒店 (The Musse)", price: 4000, category: "飯店", img: "https://images.unsplash.com/photo-1551882547-ff43c63faf76?w=500", transport: "銀座站步行6分鐘", recommends: ["精緻設計風格", "樓下即有便利商店", "購物與美食天堂"] },
+            { id: 204, area: "河口湖", title: "富士吟景 (Fuji Ginkei)", price: 8500, category: "飯店", img: "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?w=500", transport: "河口湖站接駁車", recommends: ["露天風呂看逆富士", "懷石料理晚宴", "全房型正對富士山"] },
+            { id: 205, area: "池袋", title: "池袋太陽城王子大飯店", price: 3800, category: "飯店", img: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=500", transport: "池袋站步行8分鐘", recommends: ["動漫愛好者聖地", "直通太陽城商場", "高樓層城市景觀"] },
+            { id: 206, area: "澀谷", title: "澀谷 Stream Excel Hotel Tokyu", price: 5800, category: "飯店", img: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=500", transport: "澀谷站直結", recommends: ["工業設計風格", "澀谷新地標建築", "俯瞰澀谷十字路口"] },
+            { id: 207, area: "東京車站", title: "東京丸之內大都會大飯店", price: 6500, category: "飯店", img: "https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=500", transport: "JR東京站日本橋口直結", recommends: ["絕美東京車站夜景", "極便利交通樞紐", "高級奢華住宿體驗"] },
+            { id: 208, area: "上野", title: "上野三井花園飯店", price: 4200, category: "飯店", img: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=500", transport: "JR上野站淺草口步行2分鐘", recommends: ["親子友善熊貓房", "鄰近上野恩賜公園", "阿美橫丁購物超方便"] },
+            { id: 209, area: "墨田", title: "ONE@Tokyo", price: 3500, category: "飯店", img: "https://images.unsplash.com/photo-1590490360182-c33d57733427?w=500", transport: "押上站步行3分鐘", recommends: ["隈研吾設計建築", "近距離觀賞晴空塔", "文青風格選物"] },
+            { id: 210, area: "箱根", title: "箱根小涌園 天悠", price: 9500, category: "飯店", img: "https://images.unsplash.com/photo-1610641818989-c2051b5e2cfd?w=500", transport: "強羅站搭乘接駁巴士", recommends: ["每房皆附露天風呂", "溪谷景觀奢華溫泉", "精緻和食料理"] },
+            
+            // --- 🏨 草津溫泉飯店 ---
+            { id: 211, area: "草津", title: "草津溫泉 望雲 (Boun)", price: 7500, category: "飯店", img: "https://images.unsplash.com/photo-1505577058444-a3dab90d4253?w=500", transport: "草津溫泉巴士站步行7分鐘", recommends: ["百年傳統木造名宿", "兩種溫泉源泉體驗", "私人包場溫泉風呂"] },
+            { id: 212, area: "草津", title: "草津 季之庭 (Tokinoniwa)", price: 9800, category: "飯店", img: "https://images.unsplash.com/photo-1521333249782-61a3978d676e?w=500", transport: "飯店預約接駁車", recommends: ["全房型皆附露天風呂", "全館榻榻米鋪設", "23種不同樣式溫泉"] },
+            { id: 213, area: "草津", title: "飯店一井 (Hotel Ichii)", price: 6200, category: "飯店", img: "https://images.unsplash.com/photo-1549294413-26f195200c16?w=500", transport: "湯畑正前方", recommends: ["絕佳湯畑景觀房", "草津歷史最悠久旅館", "方便晚上散步點燈"] },
+
+            // --- 🏨 湯澤溫泉飯店 ---
+            { id: 214, area: "湯澤", title: "越後湯澤 湯澤本陣", price: 4800, category: "飯店", img: "https://plus.unsplash.com/premium_photo-1661964177687-57387c2cbd14?w=500", transport: "JR『越後湯澤站』步行7分鐘", recommends: ["露天大浴場", "新鮮南魚沼越光米早餐", "滑雪裝備存放區"] },
+            { id: 215, area: "湯澤", title: "NASPA新大谷酒店", price: 6500, category: "飯店", img: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=500", transport: "越後湯澤站免費接駁車", recommends: ["附設滑雪專用場", "超寬敞豪華客房", "大型室內游泳池"] },
+            { id: 216, area: "湯澤", title: "松泉閣 花月", price: 7200, category: "飯店", img: "https://images.unsplash.com/photo-1505577058444-a3dab90d4253?w=500", transport: "JR『越後湯澤站』步行5分鐘", recommends: ["精品設計溫泉旅館", "精緻創作和食", "私人租借風呂"] },
+
+            // --- ♨️ 草津溫泉景點 ---
+            { id: 100, area: "草津", title: "草津溫泉 湯畑", price: 0, category: "景點", img: "https://images.unsplash.com/photo-1598418041530-5896e082b24f?w=500", transport: "草津溫泉巴士總站步行5分鐘", recommends: ["拍夜晚點燈瀑布", "免費足湯體驗", "圍繞湯畑散策"] },
+            { id: 101, area: "草津", title: "熱乃湯 揉湯表演", price: 180, category: "景點", img: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=500", transport: "湯畑旁熱乃湯", recommends: ["觀賞傳統攪拌溫泉表演", "親自體驗揉湯", "熱之湯限定紀念品"] },
+            { id: 102, area: "草津", title: "西之河原露天風呂", price: 200, category: "景點", img: "https://images.unsplash.com/photo-1520174691701-bc555a3404ca?w=500", transport: "西之河原公園內", recommends: ["超寬敞露天泡湯", "森林環繞景色", "夜間森林點燈"] },
+
+            // --- ⛷️ 滑雪行程 ---
+            { id: 60, area: "湯澤", title: "GALA湯澤滑雪場", price: 2500, category: "景點", img: "https://images.unsplash.com/photo-1485594050903-8e8ee7b071a8?w=500", transport: "上越新幹線『GALA湯澤站』直通", recommends: ["新幹線出站即雪場", "全套裝備租借", "滑雪初學者課程"] },
+            { id: 61, area: "輕井澤", title: "輕井澤王子滑雪場", price: 2200, category: "景點", img: "https://images.unsplash.com/photo-1551698618-1fed5d965596?w=500", transport: "輕井澤站步行10分鐘", recommends: ["人工造雪穩定", "滑雪後直接逛Outlet", "兒童雪上樂園"] },
+            { id: 62, area: "富士山", title: "Fujiten富士天滑雪場", price: 1800, category: "景點", img: "https://images.unsplash.com/photo-1414238974773-057b3fa82641?w=500", transport: "河口湖站搭乘接駁巴士", recommends: ["背對富士山滑雪", "適合當日往返東京", "雪盆戲雪區"] },
+
+            // --- 🍱 美食 ---
+            { id: 10, area: "中目黑", title: "星巴克臻選工坊", price: 300, category: "美食", img: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=500", transport: "日比谷線『中目黑站』", recommends: ["全球旗艦店", "櫻花季露台"] },
+            { id: 11, area: "河口湖", title: "不動ほうとう (餺飥麵)", price: 350, category: "美食", img: "https://images.unsplash.com/photo-1591814468924-cafb5d1232e1?w=500", transport: "河口湖站對面", recommends: ["山梨必吃麵食", "雲朵外型建築"] },
+            { id: 12, area: "橫濱", title: "新橫濱拉麵博物館", price: 200, category: "美食", img: "https://images.unsplash.com/photo-1526318896980-cf78c088247c?w=500", transport: "JR『新橫濱站』", recommends: ["昭和復古街道", "全國拉麵巡禮"] },
+            { id: 13, area: "江之島", title: "朝日堂 龍蝦仙貝", price: 200, category: "美食", img: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=500", transport: "江之島參道", recommends: ["整隻龍蝦壓製", "排隊人氣點心"] },
+            { id: 14, area: "銀座", title: "美登利壽司", price: 1000, category: "美食", img: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=500", transport: "銀座線『新橋站』", recommends: ["高CP值壽司", "蟹膏沙拉"] },
+            { id: 16, area: "澀谷", title: "挽肉與米", price: 400, category: "美食", img: "https://images.unsplash.com/photo-1529692236671-61f9ad069f72?w=500", transport: "JR澀谷站步行5分鐘", recommends: ["需提早線上預約", "現烤炭火漢堡排", "生蛋黃拌飯拍照"] },
+            { id: 17, area: "原宿", title: "阿夫利 AFURI 拉麵", price: 300, category: "美食", img: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=500", transport: "JR『原宿站』竹下口", recommends: ["柚子鹽拉麵", "炙燒叉燒肉"] },
+            { id: 18, area: "代官山", title: "IVY PLACE", price: 600, category: "美食", img: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=500", transport: "代官山蔦屋書店旁", recommends: ["建議預約", "森林系露天咖啡", "經典鬆餅下午茶"] },
+            { id: 70, area: "六本木", title: "敘敘苑 燒肉", price: 1500, category: "美食", img: "https://images.unsplash.com/photo-1544025162-d76694265947?w=500", transport: "六本木站步行2分鐘", recommends: ["高空窗邊夜景", "商業午餐高CP值", "必點敘敘苑沙拉"] },
+            { id: 71, area: "築地", title: "築地 壽司大", price: 1200, category: "美食", img: "https://images.unsplash.com/photo-1553621042-f6e147245754?w=500", transport: "築地市場站步行", recommends: ["新鮮直送握壽司", "當季限定漁獲", "主廚Omakase推薦"] },
+            { id: 72, area: "上野", title: "鴨to蔥 拉麵", price: 280, category: "美食", img: "https://images.unsplash.com/photo-1552611052-33e04de081de?w=500", transport: "JR『上野站』步行", recommends: ["清爽鴨肉湯頭", "炭烤大蔥特色配菜"] },
+            { id: 73, area: "澀谷", title: "極味屋 漢堡排", price: 450, category: "美食", img: "https://images.unsplash.com/photo-1551782450-a2132b4ba21d?w=500", transport: "澀谷Parco內", recommends: ["DIY石板現烤", "鮮嫩多汁牛肉"] },
+
+            // --- ♨️ 草津溫泉美食 ---
+            { id: 110, area: "草津", title: "三國家 蕎麥麵", price: 400, category: "美食", img: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=500", transport: "湯畑步行2分鐘", recommends: ["石臼磨製蕎麥麵", "必點三國蕎麥拼盤", "炸舞菇天婦羅"] },
+            { id: 111, area: "草津", title: "山彦工房 串燒溫泉蛋", price: 100, category: "美食", img: "https://images.unsplash.com/photo-1582576163090-6c510f87632e?w=500", transport: "湯畑旁", recommends: ["特製溫泉蛋", "烤香魚與烤肉串", "邊走邊吃推薦"] },
+            { id: 112, area: "草津", title: "本家 地藏之湯 饅頭", price: 50, category: "美食", img: "https://images.unsplash.com/photo-1582234372722-50d7ccc30ebd?w=500", transport: "地藏之湯旁", recommends: ["現蒸溫泉饅頭", "薄皮豆沙甜而不膩", "草津必吃名物"] },
+
+            // --- 🛍️ 購物 ---
+            { id: 20, area: "輕井澤", title: "王子購物廣場", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=500", transport: "輕井澤站南口", recommends: ["全日最大Outlet", "自然景觀購物"] },
+            { id: 21, area: "御殿場", title: "Gotemba Outlets", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1601924994987-69e26d50dc26?w=500", transport: "新宿直達巴士", recommends: ["富士山景觀精品", "限定折扣商品"] },
+            { id: 25, area: "銀座", title: "GINZA SIX", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1582037928769-181f2644ecb7?w=500", transport: "銀座站直結", recommends: ["草間彌生藝術裝置", "傳屋書店銀座店", "頂樓花園空拍"] },
+            { id: 26, area: "銀座", title: "UNIQLO 全球旗艦店", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1520004481444-71059c82a7d7?w=500", transport: "銀座中央通", recommends: ["整層樓UT牆拍照", "客製化刺繡", "限定銀座咖啡"] },
+            { id: 80, area: "銀座", title: "愛馬仕之家 (Hermès)", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1583209814683-c023dd2f3bb0?w=500", transport: "銀座站B7出口", recommends: ["大樓玻璃磚建築美拍", "頂樓藝術展覽空間", "愛馬仕限定咖啡廳"] },
+            { id: 81, area: "表參道", title: "Dior 表參道旗艦店", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1540959733332-e9ab65ea61c0?w=500", transport: "明治神宮前站步行1分鐘", recommends: ["純白透光美建築", "當季精品皮件諮詢", "表參道最美街頭拍照"] },
+            { id: 82, area: "新宿", title: "伊勢丹百貨 (ISETAN)", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1565061828047-bb939b519351?w=500", transport: "新宿三丁目站直通", recommends: ["全球精品品牌匯集", "地下美食街頂級伴手禮", "高額退稅服務"] },
+            { id: 83, area: "銀座", title: "Chanel 銀座旗艦店", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1534126416832-a88fdf2911c2?w=500", transport: "銀座中央通", recommends: ["帽子", "包包", "保養品"] },
+            { id: 84, area: "澀谷", title: "Louis Vuitton 澀谷男裝旗艦店", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1549439602-43ebca2327af?w=500", transport: "MIYASHITA PARK旁", recommends: ["最新限量款男裝", "聯名系列首發地"] },
+            { id: 85, area: "新宿", title: "Rolex 勞力士精品店", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?w=500", transport: "新宿高島屋內", recommends: ["經典錶款諮詢", "精細售後服務環境"] },
+            { id: 86, area: "表參道", title: "Celine 表參道旗艦店", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1561053720-76cd73ff22c3?w=500", transport: "表參道站步行", recommends: ["藝術設計店裝", "全系列凱旋門包款"] },
+
+            // --- ♨️ 草津溫泉購物 ---
+            { id: 120, area: "草津", title: "草津片岡鶴太郎美術館", price: 250, category: "購物", img: "https://images.unsplash.com/photo-1554178286-db408551fe33?w=500", transport: "西之河原公園入口旁", recommends: ["購買大師原畫明信片", "限定藝術周邊商品", "美術館咖啡廳休憩"] },
+            { id: 121, area: "草津", title: "草津名產中心", price: 0, category: "購物", img: "https://images.unsplash.com/photo-1567449300518-034df7205ba9?w=500", transport: "湯畑步行1分鐘", recommends: ["草津入浴劑", "群馬限定蒟蒻果凍", "溫泉煎餅手信"] }
+        ];
+
+        let cart = [];
+        let currentFilter = '全部';
+
+        function showApp() {
+            document.getElementById('hero-page').style.display = 'none';
+            document.getElementById('navbar').style.display = 'flex';
+            document.getElementById('main-app').style.display = 'block';
+            setTimeout(() => document.getElementById('main-app').style.opacity = '1', 50);
+            renderTours();
+        }
+
+        function filterTours(category, btn) {
+            currentFilter = category;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderTours();
+        }
+
+        function renderTours() {
+            const container = document.getElementById('tour-container');
+            const displayList = tours.filter(t => currentFilter === '全部' || t.category === currentFilter);
+            container.innerHTML = displayList.map(tour => `
+                <div class="card" onclick="openModal(${tour.id})">
+                    <span class="category-badge badge-${getBadgeClass(tour.category)}">${tour.category}</span>
+                    <span class="price-tag">${tour.price > 0 ? 'NT$ ' + tour.price.toLocaleString() : '免費'}</span>
+                    <img src="${tour.img}">
+                    <div class="card-content" style="padding:15px;">
+                        <span class="area-tag">[${tour.area}]</span>
+                        <h3 style="margin:0; font-size: 1rem;">${tour.title}</h3>
+                        <p style="color:#666; font-size:0.75rem; margin-top:8px;">🚃 ${tour.transport}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getBadgeClass(cat) {
+            const map = { '美食': 'food', '購物': 'shop', '景點': 'spot', '飯店': 'hotel' };
+            return map[cat] || 'spot';
+        }
+
+        function openModal(id) {
+            const tour = tours.find(t => t.id === id);
+            const modal = document.getElementById('tourModal');
+            // 修正原始代碼中的括號與引號錯誤
+            const googleMapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(tour.area + " " + tour.title)}`;
+            
+            let itemsHTML = tour.recommends.map(item => `
+                <label class="check-item">
+                    <input type="checkbox" name="tour-item" value="${item}"> ${item}
+                </label>
+            `).join('');
+
+            document.getElementById('modal-body').innerHTML = `
+                <h2 style="margin:0;"><small style="color:var(--primary); font-size:1rem;">[${tour.area}]</small><br>${tour.title}</h2>
+                <p class="price-highlight">${tour.price > 0 ? '預估費用：NT$ ' + tour.price.toLocaleString() : '此項目基本免費'}</p>
+                <div class="transport-box"><strong>📍 交通建議：</strong><br>${tour.transport}</div>
+                <div class="info-box">${itemsHTML}</div>
+                <label><b>計畫執行日期：</b></label>
+                <input type="date" id="travel-date" style="width:100%; padding:10px; margin:10px 0; border:1px solid #ddd; border-radius:5px;">
+                
+                <a href="${googleMapLink}" target="_blank" class="btn-full btn-map">🌐 查看 Google Maps 位置</a>
+                <button class="btn-full btn-checkout" onclick="addToCart(${tour.id})">加入規劃清單</button>
+                <button class="btn-full" style="background:none; color:#666;" onclick="closeModal()">返回列表</button>
+            `;
+            modal.style.display = "flex";
+        }
+
+        function addToCart(id) {
+            const dateInput = document.getElementById('travel-date').value;
+            const date = dateInput || "日期未定";
+            const selectedItems = Array.from(document.querySelectorAll('input[name="tour-item"]:checked')).map(el => el.value);
+            if(selectedItems.length === 0) return alert("請勾選至少一個必做細項！");
+
+            const tour = tours.find(t => t.id === id);
+            cart.push({ ...tour, date, selectedItems });
+            updateCartUI();
+            closeModal();
+        }
+
+        function updateCartUI() {
+            const list = document.getElementById('cart-items-list');
+            const totalDisplay = document.getElementById('total-price');
+            if(cart.length === 0) {
+                list.innerHTML = `<p style="color:#999; text-align:center; margin-top:50px;">還沒有選擇任何行程</p>`;
+                totalDisplay.innerText = "NT$ 0";
+                return;
+            }
+            let total = 0;
+            list.innerHTML = cart.map((item, idx) => {
+                total += item.price;
+                return `
+                    <div style="background:#f9f9f9; padding:12px; border-radius:8px; margin-bottom:10px; position:relative; border-left: 4px solid var(--${getBadgeClass(item.category)});">
+                        <div style="display:flex; justify-content: space-between; align-items: flex-start; padding-right: 20px;">
+                            <div>
+                                <small style="color:#888;">[${item.area}] | ${item.date}</small><br>
+                                <strong>${item.title}</strong>
+                            </div>
+                            <span style="font-size: 0.85rem; color: var(--primary); font-weight: bold;">NT$ ${item.price.toLocaleString()}</span>
+                        </div>
+                        <div style="font-size:0.75rem; color:#666; margin-top:3px;">${item.selectedItems.join('、')}</div>
+                        <span onclick="removeFromCart(${idx})" style="position:absolute; right:10px; top:10px; cursor:pointer; color:red; font-size:1.2rem; line-height: 1;">×</span>
+                    </div>
+                `;
+            }).join('');
+            totalDisplay.innerText = `NT$ ${total.toLocaleString()}`;
+        }
+
+        function removeFromCart(idx) { cart.splice(idx, 1); updateCartUI(); }
+        function closeModal() { document.getElementById('tourModal').style.display = "none"; }
+
+        function generatePlanText() {
+            let emailBody = "【我的東京之旅規劃清單】\n\n";
+            ["飯店", "景點", "美食", "購物"].forEach(cat => {
+                const items = cart.filter(i => i.category === cat);
+                if (items.length > 0) {
+                    emailBody += `---------- ${cat} ----------\n`;
+                    items.forEach(i => {
+                        emailBody += `● [${i.area}] ${i.title} (NT$ ${i.price.toLocaleString()})\n   時間：${i.date}\n   交通：${i.transport}\n   任務：${i.selectedItems.join('、')}\n\n`;
+                    });
+                }
+            });
+            emailBody += `==========================\n預估總費用：${document.getElementById('total-price').innerText}`;
+            return emailBody;
+        }
+
+        // --- 修正後的傳送 LINE 邏輯 ---
+        function sendToLine() {
+            if(cart.length === 0) return alert("您的清單是空的！");
+            const message = generatePlanText();
+            const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
+            
+            // 嘗試開啟 LINE
+            window.location.href = lineUrl;
+
+            // 備用方案：如果 2 秒後沒離開頁面，可能是電腦版或被攔截，提示用戶複製
+            setTimeout(() => {
+                if (confirm("如果沒有自動跳轉 LINE，可能是因為您的裝置未安裝 LINE 或瀏覽器攔截。是否改為複製行程文字？")) {
+                    checkout();
+                }
+            }, 2000);
+        }
+
+        function checkout() {
+            if(cart.length === 0) return alert("您的清單是空的！");
+            const emailBody = generatePlanText();
+            
+            // 使用新版 Clipboard API 並加入防錯
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(emailBody).then(() => {
+                    alert("✅ 行程清單已生成並複製到您的剪貼簿！\n\n您現在可以去 LINE 貼上分享了。");
+                }).catch(err => {
+                    console.error('無法複製', err);
+                    alert("複製失敗，請手動複製文字。");
+                });
+            } else {
+                // 針對舊版瀏覽器的後備方案
+                const textArea = document.createElement("textarea");
+                textArea.value = emailBody;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert("✅ 行程清單已複製！");
+            }
+        }
+    </script>
+</body>
+</html>
